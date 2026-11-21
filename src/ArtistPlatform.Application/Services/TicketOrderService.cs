@@ -589,8 +589,14 @@ public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay
         if (order.Status == TicketOrderStatus.Paid)
             return new WebhookResultDto(true, "Pedido já confirmado anteriormente.");
 
-        var content = body.ToLowerInvariant();
-        if (!ConfirmationMarkers.Any(m => content.Contains(m)))
+        // Estratégia 1: verificar diretamente na API do InfinityPay (mais confiável)
+        var confirmedViaApi = await TryConfirmWithGatewayAsync(order);
+        if (confirmedViaApi)
+            return new WebhookResultDto(true, "Pagamento do ingresso confirmado (verificado via API).");
+
+        // Estratégia 2: fallback por marcadores no payload do webhook
+        var lowerBody = body.ToLowerInvariant();
+        if (!ConfirmationMarkers.Any(m => lowerBody.Contains(m)))
             return new WebhookResultDto(false, "Evento não indica pagamento confirmado — ignorado.");
 
         // Pagamento confirmado vale mesmo que a reserva tenha expirado (o dinheiro já entrou).
