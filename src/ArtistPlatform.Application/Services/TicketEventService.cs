@@ -340,13 +340,15 @@ public class TicketEventService(IAppDbContext db, ICurrentUserService currentUse
                         throw new ValidationException($"As vendas do ingresso \"{title}\" não podem terminar depois do término do evento.");
                     existing.SalesStartDate = salesStart;
                     existing.SalesEndDate = salesEnd;
-                    // Valor e taxa NÃO mudam em ingresso com vendas (mantém snapshot)
+                    // Atualiza valor e recalcula preço do comprador (afeta apenas novos compradores)
+                    existing.ReceiveAmount = Math.Round(dto.ReceiveAmount, 2, MidpointRounding.AwayFromZero);
+                    existing.BuyerPrice = CalculateBuyerPrice(existing.ReceiveAmount, existing.FeePercent);
                 }
                 else
                 {
                     // Sem vendas: pode alterar tudo
                     var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
-                    var rebuilt = BuildTicket(dto, feePercent, today, endDate);
+                    var rebuilt = BuildTicket(dto, feePercent, today, endDate, isUpdate: true);
                     existing.Title = rebuilt.Title;
                     existing.Quantity = rebuilt.Quantity;
                     existing.ReceiveAmount = rebuilt.ReceiveAmount;
@@ -395,7 +397,7 @@ public class TicketEventService(IAppDbContext db, ICurrentUserService currentUse
 
     // ── ingressos ──
 
-    private static EventTicket BuildTicket(SaveEventTicketRequestDto t, decimal feePercent, DateOnly today, DateOnly eventEndDate)
+    private static EventTicket BuildTicket(SaveEventTicketRequestDto t, decimal feePercent, DateOnly today, DateOnly eventEndDate, bool isUpdate = false)
     {
         var title = Required(t.Title, "o título do ingresso", 2, 120);
         var description = (t.Description ?? string.Empty).Trim();
@@ -410,7 +412,7 @@ public class TicketEventService(IAppDbContext db, ICurrentUserService currentUse
 
         var salesStart = ParseDate(t.SalesStartDate, $"de início das vendas do ingresso \"{title}\"");
         var salesEnd = ParseDate(t.SalesEndDate, $"de fim das vendas do ingresso \"{title}\"");
-        if (salesStart < today)
+        if (!isUpdate && salesStart < today)
             throw new ValidationException($"O início das vendas do ingresso \"{title}\" não pode estar no passado.");
         if (salesEnd < salesStart)
             throw new ValidationException($"O fim das vendas do ingresso \"{title}\" deve ser igual ou depois do início.");
