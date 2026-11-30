@@ -179,16 +179,28 @@ public class TicketManagementService(IAppDbContext db, ICurrentUserService curre
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count);
 
+        // Receita real: soma dos valores dos pedidos pagos (snapshot do momento da compra)
+        var revenueByTicket = await db.TicketOrders.AsNoTracking()
+            .Where(o => o.TicketEventId == eventId && o.Status == TicketOrderStatus.Paid)
+            .GroupBy(o => o.EventTicketId)
+            .Select(g => new { g.Key, Gross = g.Sum(o => o.TotalAmount) })
+            .ToDictionaryAsync(x => x.Key, x => x.Gross);
+
         var types = tickets.Select(t =>
         {
             var reserved = reservedByTicket.GetValueOrDefault(t.Id);
+            var grossRevenue = revenueByTicket.GetValueOrDefault(t.Id);
+            // Net = gross sem a taxa (gross / (1 + fee/100))
+            var netRevenue = t.FeePercent > 0
+                ? Math.Round(grossRevenue / (1m + t.FeePercent / 100m), 2, MidpointRounding.AwayFromZero)
+                : grossRevenue;
             return new TicketTypeStatsDto(
                 t.Id, t.Title, t.Quantity, t.SoldQuantity, reserved,
                 Math.Max(0, t.Quantity - t.SoldQuantity - reserved),
                 checkedInByTicket.GetValueOrDefault(t.Id),
                 t.BuyerPrice, t.ReceiveAmount,
-                t.SoldQuantity * t.BuyerPrice,
-                t.SoldQuantity * t.ReceiveAmount);
+                grossRevenue,
+                netRevenue);
         }).ToList();
 
         return new TicketEventStatsDto(
@@ -339,16 +351,28 @@ public class TicketManagementService(IAppDbContext db, ICurrentUserService curre
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count);
 
+        // Receita real: soma dos valores dos pedidos pagos (snapshot do momento da compra)
+        var revenueByTicket = await db.TicketOrders.AsNoTracking()
+            .Where(o => o.TicketEventId == eventId && o.Status == TicketOrderStatus.Paid)
+            .GroupBy(o => o.EventTicketId)
+            .Select(g => new { g.Key, Gross = g.Sum(o => o.TotalAmount) })
+            .ToDictionaryAsync(x => x.Key, x => x.Gross);
+
         var types = tickets.Select(t =>
         {
             var reserved = reservedByTicket.GetValueOrDefault(t.Id);
+            var grossRevenue = revenueByTicket.GetValueOrDefault(t.Id);
+            // Net = gross sem a taxa (gross / (1 + fee/100))
+            var netRevenue = t.FeePercent > 0
+                ? Math.Round(grossRevenue / (1m + t.FeePercent / 100m), 2, MidpointRounding.AwayFromZero)
+                : grossRevenue;
             return new TicketTypeStatsDto(
                 t.Id, t.Title, t.Quantity, t.SoldQuantity, reserved,
                 Math.Max(0, t.Quantity - t.SoldQuantity - reserved),
                 checkedInByTicket.GetValueOrDefault(t.Id),
                 t.BuyerPrice, t.ReceiveAmount,
-                t.SoldQuantity * t.BuyerPrice,
-                t.SoldQuantity * t.ReceiveAmount);
+                grossRevenue,
+                netRevenue);
         }).ToList();
 
         return new TicketEventStatsDto(
