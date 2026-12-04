@@ -15,8 +15,11 @@ public class TicketOrder : BaseEntity
     /// <summary>Somente dígitos (DDD + número).</summary>
     public string BuyerPhone { get; set; } = default!;
     public string BuyerEmail { get; set; } = default!;
-    /// <summary>Somente dígitos (11).</summary>
+    /// <summary>Somente dígitos (11). Vazio para estrangeiros sem CPF.</summary>
     public string BuyerCpf { get; set; } = default!;
+
+    /// <summary>Comprador estrangeiro (sem CPF obrigatório).</summary>
+    public bool IsForeigner { get; set; }
 
     public int Quantity { get; set; }
 

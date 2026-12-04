@@ -1499,8 +1499,8 @@ namespace ArtistPlatform.Infrastructure.Migrations
 
                     b.Property<string>("BuyerPhone")
                         .IsRequired()
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("CheckoutUrl")
                         .HasMaxLength(1000)
@@ -1511,6 +1511,9 @@ namespace ArtistPlatform.Infrastructure.Migrations
 
                     b.Property<Guid>("EventTicketId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsForeigner")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("timestamp with time zone");

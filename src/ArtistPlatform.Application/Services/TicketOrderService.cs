@@ -13,8 +13,10 @@ public record CreateTicketOrderRequestDto(
     string FullName,
     string Phone,
     string Email,
-    string Cpf,
-    int Quantity);
+    string? Cpf,
+    int Quantity,
+    string? CountryCode = null,
+    bool IsForeigner = false);
 
 public record TicketOrderDto(
     Guid Id,
@@ -111,17 +113,41 @@ public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay
             throw new ValidationException("Informe o nome completo.");
 
         var phone = Digits(request.Phone);
-        if (phone.StartsWith("55") && phone.Length > 11) phone = phone[2..];
-        if (phone.Length is not (10 or 11))
-            throw new ValidationException("Telefone inválido. Informe o DDD e o número.");
+        var countryCode = string.IsNullOrWhiteSpace(request.CountryCode) ? "55" : Digits(request.CountryCode);
+
+        if (countryCode == "55")
+        {
+            // Telefone brasileiro: remove DDI se veio colado e valida DDD + número
+            if (phone.StartsWith("55") && phone.Length > 11) phone = phone[2..];
+            if (phone.Length is not (10 or 11))
+                throw new ValidationException("Telefone inválido. Informe o DDD e o número.");
+        }
+        else
+        {
+            // Telefone internacional: aceita de 4 a 15 dígitos (padrão E.164 sem DDI)
+            if (phone.Length < 4 || phone.Length > 15)
+                throw new ValidationException("Telefone inválido.");
+        }
+
+        // Salva o telefone com o DDI na frente (ex.: "5511999999999", "14155551234")
+        phone = countryCode + phone;
 
         var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
         if (!IsValidEmail(email))
             throw new ValidationException("E-mail inválido.");
 
-        var cpf = Digits(request.Cpf);
-        if (!IsValidCpf(cpf))
-            throw new ValidationException("CPF inválido.");
+        string cpf;
+        if (request.IsForeigner)
+        {
+            // Estrangeiro: CPF não é obrigatório
+            cpf = string.IsNullOrWhiteSpace(request.Cpf) ? string.Empty : Digits(request.Cpf);
+        }
+        else
+        {
+            cpf = Digits(request.Cpf ?? string.Empty);
+            if (!IsValidCpf(cpf))
+                throw new ValidationException("CPF inválido.");
+        }
 
         if (request.Quantity < 1 || request.Quantity > MaxQuantityPerOrder)
             throw new ValidationException($"A quantidade deve estar entre 1 e {MaxQuantityPerOrder} ingressos por compra.");
@@ -155,6 +181,7 @@ public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay
             BuyerPhone = phone,
             BuyerEmail = email,
             BuyerCpf = cpf,
+            IsForeigner = request.IsForeigner,
             Quantity = request.Quantity,
             UnitPrice = ticket.BuyerPrice,
             TotalAmount = Math.Round(ticket.BuyerPrice * request.Quantity, 2, MidpointRounding.AwayFromZero),
