@@ -50,4 +50,5 @@ public interface IAppDbContext
     DbSet<GateAccess> GateAccesses { get; }
     DbSet<Campaign> Campaigns { get; }
     DbSet<AdminPaymentLink> AdminPaymentLinks { get; }
+    DbSet<DiscountCoupon> DiscountCoupons { get; }
 }

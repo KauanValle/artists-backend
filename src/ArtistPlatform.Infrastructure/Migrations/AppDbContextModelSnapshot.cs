@@ -1506,8 +1506,15 @@ namespace ArtistPlatform.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
 
                     b.Property<Guid>("EventTicketId")
                         .HasColumnType("uuid");
@@ -1546,11 +1553,62 @@ namespace ArtistPlatform.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CouponId");
+
                     b.HasIndex("EventTicketId");
 
                     b.HasIndex("TicketEventId");
 
                     b.ToTable("TicketOrders", (string)null);
+                });
+
+            modelBuilder.Entity("ArtistPlatform.Domain.Entities.DiscountCoupon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaxUses")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TicketEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketEventId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("DiscountCoupons", (string)null);
                 });
 
             modelBuilder.Entity("ArtistPlatform.Domain.Entities.AdminPaymentLink", b =>
@@ -2330,8 +2388,21 @@ namespace ArtistPlatform.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ArtistPlatform.Domain.Entities.DiscountCoupon", b =>
+                {
+                    b.HasOne("ArtistPlatform.Domain.Entities.TicketEvent", null)
+                        .WithMany()
+                        .HasForeignKey("TicketEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ArtistPlatform.Domain.Entities.TicketOrder", b =>
                 {
+                    b.HasOne("ArtistPlatform.Domain.Entities.DiscountCoupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId");
+
                     b.HasOne("ArtistPlatform.Domain.Entities.EventTicket", null)
                         .WithMany()
                         .HasForeignKey("EventTicketId")

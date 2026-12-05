@@ -441,11 +441,12 @@ public class TicketOrderConfiguration : IEntityTypeConfiguration<TicketOrder>
     {
         builder.ToTable("TicketOrders");
         builder.Property(o => o.BuyerName).HasMaxLength(200).IsRequired();
-        builder.Property(o => o.BuyerPhone).HasMaxLength(11).IsRequired();
+        builder.Property(o => o.BuyerPhone).HasMaxLength(20).IsRequired();
         builder.Property(o => o.BuyerEmail).HasMaxLength(200).IsRequired();
         builder.Property(o => o.BuyerCpf).HasMaxLength(11).IsRequired();
         builder.Property(o => o.UnitPrice).HasPrecision(12, 2);
         builder.Property(o => o.TotalAmount).HasPrecision(12, 2);
+        builder.Property(o => o.DiscountAmount).HasPrecision(10, 2);
         builder.Property(o => o.Status).HasMaxLength(20).IsRequired();
         builder.Property(o => o.TransactionId).HasMaxLength(100);
         builder.Property(o => o.CheckoutUrl).HasMaxLength(1000);
@@ -488,6 +489,22 @@ public class GateAccessConfiguration : IEntityTypeConfiguration<GateAccess>
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(g => g.Code).IsUnique();
         builder.HasIndex(g => g.TicketEventId);
+    }
+}
+
+public class DiscountCouponConfiguration : IEntityTypeConfiguration<DiscountCoupon>
+{
+    public void Configure(EntityTypeBuilder<DiscountCoupon> builder)
+    {
+        builder.ToTable("DiscountCoupons");
+        builder.Property(c => c.Code).HasMaxLength(50).IsRequired();
+        builder.Property(c => c.DiscountType).HasMaxLength(20).IsRequired();
+        builder.Property(c => c.DiscountValue).HasPrecision(10, 2);
+        builder.HasOne<TicketEvent>()
+            .WithMany()
+            .HasForeignKey(c => c.TicketEventId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(c => new { c.TicketEventId, c.Code }).IsUnique();
     }
 }
 

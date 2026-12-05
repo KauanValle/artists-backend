@@ -33,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<ITicketOrderService, TicketOrderService>();
         services.AddScoped<ITicketManagementService, TicketManagementService>();
         services.AddScoped<IAdminPaymentLinkService, AdminPaymentLinkService>();
+        services.AddScoped<DiscountCouponService>();
+        services.AddScoped<IDiscountCouponService>(sp => sp.GetRequiredService<DiscountCouponService>());
         return services;
     }
 }

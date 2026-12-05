@@ -16,7 +16,8 @@ public record CreateTicketOrderRequestDto(
     string? Cpf,
     int Quantity,
     string? CountryCode = null,
-    bool IsForeigner = false);
+    bool IsForeigner = false,
+    string? CouponCode = null);
 
 public record TicketOrderDto(
     Guid Id,
@@ -96,7 +97,7 @@ public record TicketCheckoutDto(string? CheckoutUrl, bool Paid);
 /// <summary>Resultado da verificação na volta do checkout: Found = o retorno é de um pedido de ingresso.</summary>
 public record TicketReturnDto(bool Found, bool Paid, TicketOrderSummaryDto? OrderSummary = null);
 
-public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay, IEmailService emailService) : ITicketOrderService
+public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay, IEmailService emailService, DiscountCouponService couponService) : ITicketOrderService
 {
     public const int MaxQuantityPerOrder = 10;
 
@@ -173,6 +174,19 @@ public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay
             throw new BusinessRuleException(
                 $"Restam apenas {available} ingresso{(available == 1 ? string.Empty : "s")} disponíve{(available == 1 ? "l" : "is")}.");
 
+        var originalTotal = Math.Round(ticket.BuyerPrice * request.Quantity, 2, MidpointRounding.AwayFromZero);
+        decimal discountAmount = 0;
+        decimal finalTotal = originalTotal;
+        Guid? couponId = null;
+
+        if (!string.IsNullOrWhiteSpace(request.CouponCode))
+        {
+            var (discounted, discount, cId) = await couponService.ApplyAsync(ticketEventId, request.CouponCode, originalTotal);
+            finalTotal = discounted;
+            discountAmount = discount;
+            couponId = cId;
+        }
+
         var order = new TicketOrder
         {
             TicketEventId = ev.Id,
@@ -184,7 +198,9 @@ public class TicketOrderService(IAppDbContext db, IInfinityPayClient infinityPay
             IsForeigner = request.IsForeigner,
             Quantity = request.Quantity,
             UnitPrice = ticket.BuyerPrice,
-            TotalAmount = Math.Round(ticket.BuyerPrice * request.Quantity, 2, MidpointRounding.AwayFromZero),
+            TotalAmount = finalTotal,
+            DiscountAmount = discountAmount,
+            CouponId = couponId,
             Status = TicketOrderStatus.AwaitingPayment,
         };
         db.TicketOrders.Add(order);

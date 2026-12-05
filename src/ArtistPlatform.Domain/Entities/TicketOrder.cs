@@ -27,6 +27,12 @@ public class TicketOrder : BaseEntity
     public decimal UnitPrice { get; set; }
     public decimal TotalAmount { get; set; }
 
+    /// <summary>Valor do desconto aplicado pelo cupom.</summary>
+    public decimal DiscountAmount { get; set; }
+
+    /// <summary>Id do cupom utilizado (null se nenhum).</summary>
+    public Guid? CouponId { get; set; }
+
     public string Status { get; set; } = TicketOrderStatus.AwaitingPayment;
 
     /// <summary>Id da transação / link no InfinityPay.</summary>

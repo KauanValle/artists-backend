@@ -50,6 +50,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<GateAccess> GateAccesses => Set<GateAccess>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<AdminPaymentLink> AdminPaymentLinks => Set<AdminPaymentLink>();
+    public DbSet<DiscountCoupon> DiscountCoupons => Set<DiscountCoupon>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
